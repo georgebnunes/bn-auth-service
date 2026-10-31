@@ -79,3 +79,57 @@ If you have Docker and Docker Compose installed, simply run
 ## Installation
 
 ## Routes
+
+All routes are prefixed with `/api/v1`. Routes marked **Public** need no token; all others require an
+`Authorization: Bearer <token>` header.
+
+### Registration
+
+| **Method** | **Path**         | **Access** | **Description**                                              | **Body**                                  |
+|------------|------------------|------------|--------------------------------------------------------------|-------------------------------------------|
+| POST       | `/registrations` | Public     | Registers a new user and sends an e-mail verification token. | `{ "username", "email", "password" }`     |
+
+### Authentication
+
+| **Method** | **Path**                    | **Access** | **Description**                                                                         | **Body / Query**                      |
+|------------|-----------------------------|------------|-----------------------------------------------------------------------------------------|---------------------------------------|
+| POST       | `/auth/login`               | Public     | Logs in. Returns `token` and `refreshToken`, or a 2FA challenge if 2FA is enabled.      | `{ "username", "password" }`          |
+| POST       | `/auth/refresh`             | Public     | Issues a new access token from a refresh token.                                         | `{ "refreshToken" }`                  |
+| GET        | `/auth/me`                  | Token      | Returns the authenticated username and authorities.                                     |                                       |
+| POST       | `/auth/logout`              | Token      | Invalidates the current token (blacklisted in Redis).                                   |                                       |
+| POST       | `/auth/logout-all`          | Token      | Logs the user out from all devices.                                                     |                                       |
+
+### E-mail verification
+
+| **Method** | **Path**                    | **Access** | **Description**                                  | **Body / Query**     |
+|------------|-----------------------------|------------|--------------------------------------------------|----------------------|
+| GET        | `/auth/verify-email`        | Public     | Verifies an e-mail address using the sent token. | `?token=<token>`     |
+| POST       | `/auth/resend-verification` | Public     | Resends the verification e-mail.                 | `{ "email" }`        |
+
+### Two-factor authentication (2FA)
+
+| **Method** | **Path**           | **Access** | **Description**                                                    | **Body**                      |
+|------------|--------------------|------------|--------------------------------------------------------------------|-------------------------------|
+| POST       | `/auth/toggle-2fa` | Token      | Enables or disables 2FA for the authenticated user.                | `{ "enable": true }`          |
+| POST       | `/auth/verify-2fa` | Public     | Verifies the OTP sent by e-mail and completes login (returns tokens). | `{ "username", "otpCode" }` |
+| POST       | `/auth/resend-2fa` | Public     | Resends the OTP code.                                              | `{ "username" }`              |
+
+### Password recovery
+
+| **Method** | **Path**                     | **Access** | **Description**                                         | **Body / Query**                  |
+|------------|------------------------------|------------|---------------------------------------------------------|-----------------------------------|
+| POST       | `/passwords/reset-requests`  | Public     | Requests a password reset e-mail.                       | `{ "email" }`                     |
+| GET        | `/passwords/reset-tokens`    | Public     | Checks whether a reset token is valid.                  | `?token=<token>`                  |
+| PUT        | `/passwords/reset-requests`  | Public     | Resets the password using a valid token.                | `{ "token", "newPassword" }`      |
+
+### Posts (sample protected resource)
+
+| **Method** | **Path**                | **Access**  | **Description**         |
+|------------|-------------------------|-------------|-------------------------|
+| GET        | `/posts`                | Token       | Lists posts.            |
+| POST       | `/posts`                | `ROLE_USER` | Creates a post.         |
+| DELETE     | `/posts/{id}`           | `ROLE_ADMIN`| Deletes a post.         |
+| GET        | `/posts/admin/dashboard`| `ROLE_ADMIN`| Admin dashboard sample. |
+
+A ready-to-import Postman collection of these routes is available separately (`bn-auth-service`, with the
+`bn-auth-local` environment).
