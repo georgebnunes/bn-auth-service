@@ -67,7 +67,9 @@ variables
 | GOOGLE_CLIENT_SECRET              | Your Secret Key for Google OAuth2.                                                                                                                    | null              |
 | GITHUB_CLIENT_ID                  | Your Key for GitHub OAuth2.                                                                                                                           | null              |
 | GITHUB_CLIENT_SECRET              | Your Secret Key for GitHub OAuth2.                                                                                                                    | null              |
-| JWT_SECRET                        | Secret key to sign the brand new generated JWT tokens.                                                                                                | mySecretKey       |
+| JWT_ALGORITHM                    | JWT signing algorithm: `RS256` or `ES256`.                                                                                                            | RS256             |
+| JWT_PRIVATE_KEY_LOCATION          | PKCS#8 PEM private key (e.g. `file:/run/secrets/jwt-private.pem`). Unset = ephemeral key generated at startup (dev only).                           | (empty)           |
+| JWT_PUBLIC_KEY_LOCATION           | X.509 PEM public key matching the private key; published at `GET /.well-known/jwks.json`.                                                             | (empty)           |
 | JWT_ACCESS_TOKEN_EXPIRATION_TIME  | Configuration to set the token expiration time in milliseconds.                                                                                       | 900000            |
 | JWT_REFRESH_TOKEN_EXPIRATION_TIME | Configuration to set the refresh token expiration time in milliseconds.                                                                               | 604800000         |
 
