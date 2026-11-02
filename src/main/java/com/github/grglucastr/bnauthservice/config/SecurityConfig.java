@@ -36,6 +36,7 @@ public class SecurityConfig {
                 "/api/v1/registrations",
                 "/api/v1/passwords/reset-requests",
                 "/api/v1/passwords/reset-tokens",
+                "/.well-known/jwks.json",
         };
 
         http.authorizeHttpRequests(auth -> auth
