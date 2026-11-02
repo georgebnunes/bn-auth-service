@@ -2,12 +2,10 @@ package com.github.grglucastr.bnauthservice.util;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,8 +14,7 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret:myVerySecretKeyThatIsAtLeast256BitsLongForHS256Algorithm}")
-    private String secret;
+    private final JwtKeyProvider keyProvider;
 
     @Value("${jwt.access-token-expiration}")
     private Long accessTokenExpiration;
@@ -25,8 +22,8 @@ public class JwtUtil {
     @Value("${jwt.refresh-token-expiration}")
     private Long refreshTokenExpiration;
 
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes());
+    public JwtUtil(JwtKeyProvider keyProvider) {
+        this.keyProvider = keyProvider;
     }
 
     public String extractUsername(String token) {
@@ -44,7 +41,7 @@ public class JwtUtil {
 
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(keyProvider.publicKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -72,7 +69,8 @@ public class JwtUtil {
                 .subject(subject)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey())
+                .header().keyId(keyProvider.keyId()).and()
+                .signWith(keyProvider.privateKey(), keyProvider.signatureAlgorithm())
                 .compact();
     }
 
