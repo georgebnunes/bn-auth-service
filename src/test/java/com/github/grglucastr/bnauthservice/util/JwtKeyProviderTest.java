@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtKeyProviderTest {
 
-    private static final Resource NONE = new ByteArrayResource(new byte[0]) {
+    private static final Resource MISSING = new ByteArrayResource(new byte[0], "missing-key") {
         @Override
         public boolean exists() {
             return false;
@@ -41,7 +41,7 @@ class JwtKeyProviderTest {
     @ParameterizedTest
     @ValueSource(strings = {"RS256", "ES256"})
     void signsWithConfiguredAlgorithmAndPublishesMatchingJwk(String alg) {
-        var provider = new JwtKeyProvider(alg, NONE, NONE);
+        var provider = new JwtKeyProvider(alg, null, null);
         var jwtUtil = new JwtUtil(provider);
         ReflectionTestUtils.setField(jwtUtil, "accessTokenExpiration", 60_000L);
         var user = new User("john", "x", List.of());
@@ -79,8 +79,8 @@ class JwtKeyProviderTest {
 
     @Test
     void ephemeralKeysDifferBetweenInstances() {
-        var first = new JwtKeyProvider("ES256", NONE, NONE);
-        var second = new JwtKeyProvider("ES256", NONE, NONE);
+        var first = new JwtKeyProvider("ES256", null, null);
+        var second = new JwtKeyProvider("ES256", null, null);
 
         assertNotEquals(first.keyId(), second.keyId());
     }
@@ -118,15 +118,36 @@ class JwtKeyProviderTest {
     }
 
     @Test
+    void rejectsConfiguredPrivateKeyThatDoesNotExist() throws Exception {
+        KeyPair pair = generate("RS256");
+
+        var e = assertThrows(IllegalStateException.class,
+                () -> new JwtKeyProvider("RS256", MISSING, pem("PUBLIC KEY", pair.getPublic().getEncoded())));
+
+        assertTrue(e.getMessage().contains("jwt.private-key-location"));
+        assertTrue(e.getMessage().contains("missing-key"));
+    }
+
+    @Test
+    void rejectsConfiguredPublicKeyThatDoesNotExist() throws Exception {
+        KeyPair pair = generate("RS256");
+
+        var e = assertThrows(IllegalStateException.class,
+                () -> new JwtKeyProvider("RS256", pem("PRIVATE KEY", pair.getPrivate().getEncoded()), MISSING));
+
+        assertTrue(e.getMessage().contains("jwt.public-key-location"));
+    }
+
+    @Test
     void rejectsUnsupportedAlgorithm() {
-        var e = assertThrows(IllegalStateException.class, () -> new JwtKeyProvider("HS256", NONE, NONE));
+        var e = assertThrows(IllegalStateException.class, () -> new JwtKeyProvider("HS256", null, null));
 
         assertTrue(e.getMessage().contains("HS256"));
     }
 
     @Test
     void rejectsNullAlgorithm() {
-        assertThrows(IllegalStateException.class, () -> new JwtKeyProvider(null, NONE, NONE));
+        assertThrows(IllegalStateException.class, () -> new JwtKeyProvider(null, null, null));
     }
 
     @Test
@@ -134,7 +155,7 @@ class JwtKeyProviderTest {
         KeyPair pair = generate("RS256");
 
         var e = assertThrows(IllegalStateException.class,
-                () -> new JwtKeyProvider("RS256", pem("PRIVATE KEY", pair.getPrivate().getEncoded()), NONE));
+                () -> new JwtKeyProvider("RS256", pem("PRIVATE KEY", pair.getPrivate().getEncoded()), null));
 
         assertTrue(e.getMessage().contains("must be set together"));
     }

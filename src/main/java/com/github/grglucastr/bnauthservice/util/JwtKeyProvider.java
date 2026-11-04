@@ -81,18 +81,25 @@ public class JwtKeyProvider {
 
     private static KeyPair resolveKeyPair(SigningAlgorithm algorithm, Resource privateKeyLocation, Resource publicKeyLocation) {
         // Spring binds an empty property value to a null Resource
-        final boolean hasPrivate = privateKeyLocation != null && privateKeyLocation.exists();
-        final boolean hasPublic = publicKeyLocation != null && publicKeyLocation.exists();
-
-        if (hasPrivate != hasPublic) {
-            throw new IllegalStateException("jwt.private-key-location and jwt.public-key-location must be set together");
-        }
-        if (!hasPrivate) {
+        if (privateKeyLocation == null && publicKeyLocation == null) {
             log.warn("No JWT signing key configured; generated an ephemeral {} key pair. Tokens will not survive a restart "
                     + "and will not be valid across instances.", algorithm);
             return generateKeyPair(algorithm);
         }
+        if (privateKeyLocation == null || publicKeyLocation == null) {
+            throw new IllegalStateException("jwt.private-key-location and jwt.public-key-location must be set together");
+        }
+        requireExists("jwt.private-key-location", privateKeyLocation);
+        requireExists("jwt.public-key-location", publicKeyLocation);
         return loadKeyPair(algorithm, privateKeyLocation, publicKeyLocation);
+    }
+
+    private static void requireExists(String property, Resource location) {
+        if (!location.exists()) {
+            throw new IllegalStateException(
+                    "%s points to a key that does not exist: %s (use a file: prefix for filesystem paths)"
+                            .formatted(property, location.getDescription()));
+        }
     }
 
     private static KeyPair generateKeyPair(SigningAlgorithm algorithm) {
