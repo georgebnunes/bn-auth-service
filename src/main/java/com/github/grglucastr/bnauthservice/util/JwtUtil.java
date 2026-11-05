@@ -1,33 +1,42 @@
 package com.github.grglucastr.bnauthservice.util;
 
+import com.github.grglucastr.bnauthservice.security.AuthUserDetails;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Component
 public class JwtUtil {
 
+    private static final String ROLE_PREFIX = "ROLE_";
+
     private final JwtKeyProvider keyProvider;
+    private final long accessTokenExpiration;
+    private final long refreshTokenExpiration;
+    private final String issuer;
+    private final String audience;
 
-    @Value("${jwt.access-token-expiration}")
-    private Long accessTokenExpiration;
-
-    @Value("${jwt.refresh-token-expiration}")
-    private Long refreshTokenExpiration;
-
-    public JwtUtil(JwtKeyProvider keyProvider) {
+    public JwtUtil(JwtKeyProvider keyProvider,
+                   @Value("${jwt.access-token-expiration}") long accessTokenExpiration,
+                   @Value("${jwt.refresh-token-expiration}") long refreshTokenExpiration,
+                   @Value("${jwt.issuer}") String issuer,
+                   @Value("${jwt.audience}") String audience) {
         this.keyProvider = keyProvider;
+        this.accessTokenExpiration = accessTokenExpiration;
+        this.refreshTokenExpiration = refreshTokenExpiration;
+        this.issuer = issuer;
+        this.audience = audience;
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public UUID extractUserId(String token) {
+        return UUID.fromString(extractClaim(token, Claims::getSubject));
     }
 
     public Date extractExpiration(String token) {
@@ -42,6 +51,8 @@ public class JwtUtil {
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(keyProvider.publicKey())
+                .requireIssuer(issuer)
+                .requireAudience(audience)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -51,32 +62,43 @@ public class JwtUtil {
         return extractExpiration(token).before(new Date());
     }
 
-    public String generateAccessToken(UserDetails userDetails) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("type", "access");
-        return createToken(claims, userDetails.getUsername(), accessTokenExpiration);
-    }
+    public String generateAccessToken(AuthUserDetails user) {
+        List<String> roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .map(authority -> authority.startsWith(ROLE_PREFIX) ? authority.substring(ROLE_PREFIX.length()) : authority)
+                .toList();
 
-    public String generateRefreshToken(UserDetails userDetails) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("type", "refresh");
-        return createToken(claims, userDetails.getUsername(), refreshTokenExpiration);
-    }
-
-    private String createToken(Map<String, Object> claims, String subject, Long expiration) {
         return Jwts.builder()
-                .claims(claims)
-                .subject(subject)
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .claim("type", "access")
+                .claim("roles", roles)
+                .subject(user.getUuid().toString())
+                .id(UUID.randomUUID().toString())
+                .issuer(issuer)
+                .audience().add(audience).and()
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
                 .header().keyId(keyProvider.keyId()).and()
                 .signWith(keyProvider.privateKey(), keyProvider.signatureAlgorithm())
                 .compact();
     }
 
-    public Boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    /** Refresh tokens carry no roles: authorization is always resolved fresh when the access token is renewed. */
+    public String generateRefreshToken(AuthUserDetails user) {
+        return Jwts.builder()
+                .claim("type", "refresh")
+                .subject(user.getUuid().toString())
+                .id(UUID.randomUUID().toString())
+                .issuer(issuer)
+                .audience().add(audience).and()
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
+                .header().keyId(keyProvider.keyId()).and()
+                .signWith(keyProvider.privateKey(), keyProvider.signatureAlgorithm())
+                .compact();
+    }
+
+    public Boolean validateToken(String token, AuthUserDetails user) {
+        return extractUserId(token).equals(user.getUuid()) && !isTokenExpired(token);
     }
 
 }

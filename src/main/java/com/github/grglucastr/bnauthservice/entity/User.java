@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users")
@@ -21,6 +22,11 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Public, stable identifier exposed as the JWT "sub". Nullable in the schema only so ddl-auto can add it to
+    // tables that already have rows. Not updatable: it is assigned once, on insert.
+    @Column(unique = true, updatable = false)
+    private UUID uuid;
 
     @Column(unique = true, nullable = false, length = 50)
     private String username;
@@ -47,6 +53,9 @@ public class User {
 
     @PrePersist
     protected void onCreate(){
+        if (uuid == null) {
+            uuid = UUID.randomUUID();
+        }
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
     }

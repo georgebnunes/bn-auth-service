@@ -4,6 +4,7 @@ import com.github.grglucastr.bnauthservice.entity.User;
 import com.github.grglucastr.bnauthservice.repository.RefreshTokenRepository;
 import com.github.grglucastr.bnauthservice.repository.UserRepository;
 import com.github.grglucastr.bnauthservice.util.JwtUtil;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -22,29 +23,29 @@ public class LogoutService {
 
     @Transactional
     public void logout(String token){
-        String username = jwtUtil.extractUsername(token);
+        UUID userId = jwtUtil.extractUserId(token);
 
         tokenBlackListService.blacklistToken(token);
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Username not found"));
+        User user = userRepository.findByUuid(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         refreshTokenRepository.deleteByUser(user);
 
-        log.info("User {} logged out successfully", username);
+        log.info("User {} logged out successfully", user.getUsername());
     }
 
     @Transactional
     public void logoutFromAllDevices(String token){
-        String username = jwtUtil.extractUsername(token);
+        UUID userId = jwtUtil.extractUserId(token);
 
         tokenBlackListService.blacklistToken(token);
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Username not found"));
+        User user = userRepository.findByUuid(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         refreshTokenRepository.deleteByUser(user);
 
-        log.info("User {} logged out from all successfully", username);
+        log.info("User {} logged out from all successfully", user.getUsername());
     }
 }

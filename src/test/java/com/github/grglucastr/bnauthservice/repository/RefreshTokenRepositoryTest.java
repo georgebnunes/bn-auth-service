@@ -2,6 +2,7 @@ package com.github.grglucastr.bnauthservice.repository;
 
 import com.github.grglucastr.bnauthservice.entity.RefreshToken;
 import com.github.grglucastr.bnauthservice.entity.User;
+import com.github.grglucastr.bnauthservice.security.AuthUserDetails;
 import com.github.grglucastr.bnauthservice.util.JwtKeyProvider;
 import com.github.grglucastr.bnauthservice.util.JwtUtil;
 import org.junit.jupiter.api.Test;
@@ -9,12 +10,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,9 +54,8 @@ class RefreshTokenRepositoryTest {
     }
 
     private static String rs256RefreshToken() {
-        var jwtUtil = new JwtUtil(new JwtKeyProvider("RS256", null, null));
-        ReflectionTestUtils.setField(jwtUtil, "refreshTokenExpiration", 60_000L);
+        var jwtUtil = new JwtUtil(new JwtKeyProvider("RS256", null, null), 60_000L, 60_000L, "bn-auth-service", "bn-api");
         return jwtUtil.generateRefreshToken(
-                new org.springframework.security.core.userdetails.User("bob", "x", java.util.List.of()));
+                new AuthUserDetails(UUID.randomUUID(), "bob", "x", true, List.of()));
     }
 }

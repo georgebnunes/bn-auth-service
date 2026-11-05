@@ -10,6 +10,8 @@ import com.github.grglucastr.bnauthservice.dtos.TwoFactorVerifyRequest;
 import com.github.grglucastr.bnauthservice.entity.EmailVerificationToken;
 import com.github.grglucastr.bnauthservice.entity.PasswordResetToken;
 import com.github.grglucastr.bnauthservice.entity.RefreshToken;
+import com.github.grglucastr.bnauthservice.security.AuthUserDetails;
+import com.github.grglucastr.bnauthservice.service.CustomUserDetailsService;
 import com.github.grglucastr.bnauthservice.service.EmailService;
 import com.github.grglucastr.bnauthservice.service.EmailVerificationService;
 import com.github.grglucastr.bnauthservice.service.LogoutService;
@@ -28,8 +30,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -47,7 +47,7 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
+    private final CustomUserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
     private final PasswordResetService passwordResetService;
     private final EmailService emailService;
@@ -81,7 +81,7 @@ public class AuthController {
             }
 
             // No 2FA - proceed with normal login
-            UserDetails userDetails = userDetailsService.loadUserByUsername(login.username());
+            AuthUserDetails userDetails = userDetailsService.loadUserByUsername(login.username());
             String token = jwtUtil.generateAccessToken(userDetails);
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getUsername());
 
@@ -118,7 +118,7 @@ public class AuthController {
 
             RefreshToken validRefreshToken = refreshTokenService.verifyRefreshToken(refreshToken);
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(
+            AuthUserDetails userDetails = userDetailsService.loadUserByUsername(
                     validRefreshToken.getUser().getUsername());
 
             String newAccessToken = jwtUtil.generateAccessToken(userDetails);
@@ -271,7 +271,7 @@ public class AuthController {
                         .body(new ErrorResponse("Invalid or expired OTP code"));
             }
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(request.username());
+            AuthUserDetails userDetails = userDetailsService.loadUserByUsername(request.username());
             String accessToken = jwtUtil.generateAccessToken(userDetails);
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(request.username());
 

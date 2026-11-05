@@ -67,6 +67,8 @@ variables
 | GOOGLE_CLIENT_SECRET              | Your Secret Key for Google OAuth2.                                                                                                                    | null              |
 | GITHUB_CLIENT_ID                  | Your Key for GitHub OAuth2.                                                                                                                           | null              |
 | GITHUB_CLIENT_SECRET              | Your Secret Key for GitHub OAuth2.                                                                                                                    | null              |
+| JWT_ISSUER                       | Value of the `iss` claim; tokens with a different issuer are rejected.                                                                                | bn-auth-service   |
+| JWT_AUDIENCE                     | Value of the `aud` claim; tokens with a different audience are rejected.                                                                              | bn-api            |
 | JWT_ALGORITHM                    | JWT signing algorithm: `RS256` or `ES256`.                                                                                                            | RS256             |
 | JWT_PRIVATE_KEY_LOCATION          | PKCS#8 PEM private key (e.g. `file:/run/secrets/jwt-private.pem`). Unset = ephemeral key generated at startup (dev only).                           | (empty)           |
 | JWT_PUBLIC_KEY_LOCATION           | X.509 PEM public key matching the private key; published at `GET /.well-known/jwks.json`.                                                             | (empty)           |

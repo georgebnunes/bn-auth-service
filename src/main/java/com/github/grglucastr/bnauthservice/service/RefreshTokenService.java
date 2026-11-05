@@ -8,7 +8,6 @@ import com.github.grglucastr.bnauthservice.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +22,7 @@ public class RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
+    private final CustomUserDetailsService userDetailsService;
 
     @Value("${jwt.refresh-token-expiration}")
     private Long refreshTokenExpiration;
@@ -34,13 +34,7 @@ public class RefreshTokenService {
 
         refreshTokenRepository.deleteByUser(user);
 
-        UserDetails userDetails = org.springframework.security.core.userdetails.User.builder()
-                .username(username)
-                .password(user.getPassword())
-                .authorities("USER")
-                .build();
-
-        String tokenString = jwtUtil.generateRefreshToken(userDetails);
+        String tokenString = jwtUtil.generateRefreshToken(userDetailsService.loadUserByUsername(username));
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(tokenString)

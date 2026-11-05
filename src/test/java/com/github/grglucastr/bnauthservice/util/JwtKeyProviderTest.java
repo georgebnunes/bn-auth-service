@@ -7,8 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.test.util.ReflectionTestUtils;
+import com.github.grglucastr.bnauthservice.security.AuthUserDetails;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,6 +20,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,9 +42,8 @@ class JwtKeyProviderTest {
     @ValueSource(strings = {"RS256", "ES256"})
     void signsWithConfiguredAlgorithmAndPublishesMatchingJwk(String alg) {
         var provider = new JwtKeyProvider(alg, null, null);
-        var jwtUtil = new JwtUtil(provider);
-        ReflectionTestUtils.setField(jwtUtil, "accessTokenExpiration", 60_000L);
-        var user = new User("john", "x", List.of());
+        var jwtUtil = new JwtUtil(provider, 60_000L, 60_000L, "iss", "aud");
+        var user = new AuthUserDetails(UUID.randomUUID(), "john", "x", true, List.of());
 
         String token = jwtUtil.generateAccessToken(user);
 
