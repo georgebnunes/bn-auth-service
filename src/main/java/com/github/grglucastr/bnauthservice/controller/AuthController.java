@@ -85,8 +85,6 @@ public class AuthController {
             String token = jwtUtil.generateAccessToken(userDetails);
             RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getUsername());
 
-            log.info("User {} logged in successfully", userDetails.getUsername());
-
             return ResponseEntity.ok(new LoginResponse(
                     "Login successful!",
                     login.username(),
