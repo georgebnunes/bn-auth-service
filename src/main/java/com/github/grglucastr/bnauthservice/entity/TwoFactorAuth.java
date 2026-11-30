@@ -45,6 +45,10 @@ public class TwoFactorAuth {
     @Column(name = "otp_verified", columnDefinition = "boolean default false")
     private Boolean otpVerified = Boolean.FALSE;
 
+    // Failed guesses since the last password login. Nullable so ddl-auto can add it to existing rows.
+    @Column(name = "otp_attempts")
+    private Integer otpAttempts;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -66,11 +70,19 @@ public class TwoFactorAuth {
         return otpExpiresAt != null && LocalDateTime.now().isAfter(otpExpiresAt);
     }
 
+    public boolean isOptNotExpired(){
+        return !isOtpExpired();
+    }
+
+    /** A code that was issued and is neither used nor expired. */
+    public boolean hasPendingOtp(){
+        return otpCode != null &&
+                Boolean.FALSE.equals(otpVerified) &&
+                isOptNotExpired();
+    }
+
     public boolean isOtpValid(String code){
-        return !isOtpExpired() &&
-                !otpVerified &&
-                otpCode != null &&
-                otpCode.equals(code);
+        return hasPendingOtp() && otpCode.equals(code);
     }
 
 }
