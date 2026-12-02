@@ -69,7 +69,7 @@ public class AuthController {
             // Check if user has 2FA enabled
             if (twoFactorAuthService.is2FAEnabled(login.username())) {
                 // Generate and send OTP
-                twoFactorAuthService.generateAndSendOTP(login.username());
+                twoFactorAuthService.startChallenge(login.username());
 
                 log.info("2FA required for user: {}", login.username());
 
@@ -265,8 +265,7 @@ public class AuthController {
             // Verify OTP
             boolean verified = twoFactorAuthService.verifyOTP(request.username(), request.otpCode());
             if (!verified) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(new ErrorResponse("Invalid or expired OTP code"));
+                return invalidOtp();
             }
 
             AuthUserDetails userDetails = userDetailsService.loadUserByUsername(request.username());
@@ -283,8 +282,7 @@ public class AuthController {
             ));
         } catch (Exception e) {
             log.error("2FA verification failed: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ErrorResponse("2FA verification failed"));
+            return invalidOtp();
         }
     }
 
@@ -292,21 +290,18 @@ public class AuthController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> resend2FA(@RequestBody Map<String, String> request) {
-        try {
-            String username = request.get("username");
+        String username = request.get("username");
 
-            if (username == null || username.isEmpty()) {
-                return ResponseEntity.badRequest()
-                        .body(new ErrorResponse("Username is required."));
-            }
-
-            twoFactorAuthService.generateAndSendOTP(username);
-
-            return ResponseEntity.ok(new MessageResponse("2FA code resent successfully"));
-        } catch (Exception e) {
+        if (username == null || username.isEmpty()) {
             return ResponseEntity.badRequest()
-                    .body(new ErrorResponse(e.getMessage()));
+                    .body(new ErrorResponse("Username is required."));
         }
+
+        twoFactorAuthService.resendCode(username);
+
+        // Same answer whether or not a code was sent, so it does not reveal which accounts exist
+        return ResponseEntity.ok(new MessageResponse(
+                "If a verification is pending, a new code has been sent to your email."));
     }
 
     @PostMapping(value = "/toggle-2fa",
@@ -328,5 +323,10 @@ public class AuthController {
             return ResponseEntity.internalServerError()
                     .body(new ErrorResponse("Failed to update 2FA settings"));
         }
+    }
+
+    private static ResponseEntity<ErrorResponse> invalidOtp() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse("Invalid or expired OTP code"));
     }
 }
