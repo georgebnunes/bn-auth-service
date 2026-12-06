@@ -20,17 +20,17 @@ docker compose -f docker-compose-local.yaml up -d   # only Postgres + Redis, for
 docker compose up -d --build                        # Postgres + Redis + the app in a container (port 8080)
 ```
 
-There is no linter configured. Requires JDK 25. The only existing test (`ApplicationTests`) is a context-load test, so it
-needs Postgres and Redis reachable.
+There is no linter configured. Requires JDK 25. Tests that need the database or Redis start their own PostgreSQL and
+Redis with Testcontainers, so Docker must be running but nothing has to be started by hand.
 
 ## Configuration gotchas
 
 - Defaults in `application.yaml` target the **container** hostnames (`pgserver`, `redis`). Running from the IDE/Maven
   against `docker-compose-local.yaml` needs `POSTGRESQL_DB_URL=jdbc:postgresql://localhost:5432/bnauth` and
-  `REDIS_HOST=localhost`. The default `POSTGRESQL_DB_URL` is the bare string `pgserver`, which is not a valid JDBC URL.
-- `application.yaml` has `data.redis` and `security.oauth2` at the top level instead of under `spring:`, so Boot most
-  likely ignores them (Redis falls back to localhost:6379). The GitHub scopes and the Google `redirect-uri`
-  (`${baseUrl}`) are also malformed. Check this before relying on those settings.
+  `REDIS_HOST=localhost`. `ApplicationYamlTest` guards these defaults.
+- `application.yaml` has `security.oauth2` at the top level instead of under `spring:`, so Boot most likely ignores it.
+  The GitHub scopes and the Google `redirect-uri` (`${baseUrl}`) are also malformed. Check this before relying on those
+  settings.
 - Schema is managed by Hibernate `ddl-auto: update`; there are no migrations.
 - `DataInitializer` seeds `john` and `admin` (password `pass123`, enabled) only when the user table is empty.
 - `EmailService` does not send mail: it logs the verification link, reset link and OTP at INFO. Read the app log to get

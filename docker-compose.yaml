@@ -1,7 +1,7 @@
 services:
   pgserver:
     image: 'postgres:18.1'
-    container_name: 'pgserver'
+    container_name: 'bn_auth_svc_pgserver'
     ports:
       - 5432:5432
     environment:
@@ -10,14 +10,24 @@ services:
       POSTGRES_DB: "bnauth"
     volumes:
       - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bn -d bnauth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - bn-auth-network
 
   redis:
     image: 'redis:8.2.4'
-    container_name: 'redis'
+    container_name: 'bn_auth_svc_redis'
     ports:
       - 6379:6379
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     networks:
       - bn-auth-network
 
@@ -25,8 +35,10 @@ services:
     build: .
     container_name: 'bn-auth-service'
     depends_on:
-      - pgserver
-      - redis
+      pgserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "8080:8080"
     networks:

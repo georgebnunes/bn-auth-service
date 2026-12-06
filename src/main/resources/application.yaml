@@ -4,7 +4,7 @@ spring:
   jackson:
     time-zone: ${APP_TIMEZONE:America/Sao_Paulo}
   datasource:
-    url: ${POSTGRESQL_DB_URL:pgserver}
+    url: ${POSTGRESQL_DB_URL:jdbc:postgresql://pgserver:5432/bnauth}
     username: ${POSTGRESQL_DB_USER:bn}
     password: ${POSTGRESQL_DB_PASSWORD:secret123}
     driver-class-name: org.postgresql.Driver
@@ -16,16 +16,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: update
-
-data:
-  redis:
-    host: ${REDIS_HOST:redis}
-    port: ${REDIS_PORT:6379}
-    jedis:
-      pool:
-        max-active: 8
-        max-idle: 8
-        min-idle: 0
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
 
 security:
   oauth2:

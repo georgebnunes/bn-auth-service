@@ -57,11 +57,11 @@ variables
 | **Variable Name**                 | **Description**                                                                                                                                       | **Default Value** |
 |-----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
 | APP_TIMEZONE                      | Defines the app timezone. It usually necessary when persisting data.                                                                                  | America/Sao_Paulo |
-| POSTGRESQL_DB_URL                 | PostgreSQL database URL server (jdbc:postgresql://localhost:5432/dbnamehere). If not informed, then system will use the container address 'pgserver'. | pgserver          |
+| POSTGRESQL_DB_URL                 | PostgreSQL database JDBC URL. If not informed, then system will use the container address 'pgserver'. Running outside Docker needs `jdbc:postgresql://localhost:5432/bnauth`. | jdbc:postgresql://pgserver:5432/bnauth |
 | POSTGRESQL_DB_USER                | PostgreSQL database user.                                                                                                                             | bn                |
 | POSTGRESQL_DB_PASSWORD            | PostgreSQL database password.                                                                                                                         | secret123         |
 | SHOW_SQL                          | Set to true if you want to see SQL commands printed it out in logs                                                                                    | false             |
-| REDIS_HOST                        | Redis database URL server. If not informed, then system will use the container address 'redis'.                                                       | redis             |
+| REDIS_HOST                        | Redis server host. If not informed, then system will use the container address 'redis'. Running outside Docker needs `localhost`.                    | redis             |
 | REDIS_PORT                        | Redis database port.                                                                                                                                  | 6379              |
 | GOOGLE_CLIENT_ID                  | Your Key for Google OAuth2.                                                                                                                           | null              |
 | GOOGLE_CLIENT_SECRET              | Your Secret Key for Google OAuth2.                                                                                                                    | null              |
@@ -79,6 +79,22 @@ variables
 
 If you have Docker and Docker Compose installed, simply run
 ```docker-compose up -d``` in the project folder so you can have the API up and running.
+
+### Run from Maven or your IDE
+
+Start only PostgreSQL and Redis, then point the app at them, because the defaults use the container names `pgserver`
+and `redis`:
+
+```bash
+docker compose -f docker-compose-local.yaml up -d
+```
+
+```bash
+POSTGRESQL_DB_URL=jdbc:postgresql://localhost:5432/bnauth REDIS_HOST=localhost mvn spring-boot:run
+```
+
+The tests do not need this: they start their own PostgreSQL and Redis with Testcontainers, so Docker only has to be
+running.
 
 ## Installation
 
