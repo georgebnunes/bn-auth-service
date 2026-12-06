@@ -81,6 +81,24 @@ class JwtUtilTest {
     }
 
     @Test
+    void refreshTokenIsRejectedAsAnAccessToken() {
+        String refreshToken = jwtUtil.generateRefreshToken(user);
+
+        assertFalse(jwtUtil.validateToken(refreshToken, user));
+    }
+
+    @Test
+    void accessTokenOfADisabledUserIsRejected() {
+        String token = jwtUtil.generateAccessToken(user);
+
+        // The filter loads the user from the database on every request, so this is how a disabled account looks
+        var disabledUser = new AuthUserDetails(user.getUuid(), "admin", "x", false, List.of());
+
+        assertTrue(jwtUtil.validateToken(token, user));
+        assertFalse(jwtUtil.validateToken(token, disabledUser));
+    }
+
+    @Test
     void rejectsTokenFromAnotherIssuer() {
         String token = new JwtUtil(keys, 60_000L, 60_000L, "someone-else", "bn-api").generateAccessToken(user);
 
