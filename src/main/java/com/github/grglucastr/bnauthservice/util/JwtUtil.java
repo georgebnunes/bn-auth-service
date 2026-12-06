@@ -16,6 +16,7 @@ import java.util.function.Function;
 public class JwtUtil {
 
     private static final String ROLE_PREFIX = "ROLE_";
+    private static final String ACCESS_TOKEN_TYPE = "access";
 
     private final JwtKeyProvider keyProvider;
     private final long accessTokenExpiration;
@@ -69,7 +70,7 @@ public class JwtUtil {
                 .toList();
 
         return Jwts.builder()
-                .claim("type", "access")
+                .claim("type", ACCESS_TOKEN_TYPE)
                 .claim("roles", roles)
                 .subject(user.getUuid().toString())
                 .id(UUID.randomUUID().toString())
@@ -97,8 +98,15 @@ public class JwtUtil {
                 .compact();
     }
 
+    /**
+     * Valid only if this is an access token (a refresh token must not work as a Bearer token) that belongs to the
+     * given, still enabled user and has not expired.
+     */
     public Boolean validateToken(String token, AuthUserDetails user) {
-        return extractUserId(token).equals(user.getUuid()) && !isTokenExpired(token);
+        return ACCESS_TOKEN_TYPE.equals(extractClaim(token, claims -> claims.get("type")))
+                && extractUserId(token).equals(user.getUuid())
+                && !isTokenExpired(token)
+                && user.isEnabled();
     }
 
 }

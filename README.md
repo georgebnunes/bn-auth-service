@@ -103,6 +103,10 @@ All routes are prefixed with `/api/v1`. Routes marked **Public** need no token; 
 | POST       | `/auth/logout`              | Token      | Invalidates the current token (blacklisted in Redis).                                   |                                       |
 | POST       | `/auth/logout-all`          | Token      | Logs the user out from all devices.                                                     |                                       |
 
+Access and refresh tokens are signed with the same key and carry the same `iss` and `aud`; only the `type` claim
+(`access` or `refresh`) tells them apart. This service rejects refresh tokens used as Bearer tokens. Any other service
+that verifies tokens with the public key from `GET /.well-known/jwks.json` must also require `type` to be `access`.
+
 ### E-mail verification
 
 | **Method** | **Path**                    | **Access** | **Description**                                  | **Body / Query**     |
