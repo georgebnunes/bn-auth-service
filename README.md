@@ -65,8 +65,6 @@ variables
 | REDIS_PORT                        | Redis database port.                                                                                                                                  | 6379              |
 | GOOGLE_CLIENT_ID                  | Your Key for Google OAuth2.                                                                                                                           | null              |
 | GOOGLE_CLIENT_SECRET              | Your Secret Key for Google OAuth2.                                                                                                                    | null              |
-| GITHUB_CLIENT_ID                  | Your Key for GitHub OAuth2.                                                                                                                           | null              |
-| GITHUB_CLIENT_SECRET              | Your Secret Key for GitHub OAuth2.                                                                                                                    | null              |
 | JWT_ISSUER                       | Value of the `iss` claim; tokens with a different issuer are rejected.                                                                                | bn-auth-service   |
 | JWT_AUDIENCE                     | Value of the `aud` claim; tokens with a different audience are rejected.                                                                              | bn-api            |
 | JWT_ALGORITHM                    | JWT signing algorithm: `RS256` or `ES256`.                                                                                                            | RS256             |

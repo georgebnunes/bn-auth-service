@@ -38,14 +38,6 @@ security:
             - profile
           redirect-uri: "${baseUrl}/login/oauth2/code/{registrationId}"
 
-        github:
-          client-id: ${GITHUB_CLIENT_ID:null}
-          client-secret: ${GITHUB_CLIENT_SECRET:null}
-          scope:
-            -read:user
-            -read:email
-          redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-
 jwt:
   issuer: ${JWT_ISSUER:bn-auth-service}
   audience: ${JWT_AUDIENCE:bn-api}
