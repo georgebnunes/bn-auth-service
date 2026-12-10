@@ -29,8 +29,7 @@ Redis with Testcontainers, so Docker must be running but nothing has to be start
   against `docker-compose-local.yaml` needs `POSTGRESQL_DB_URL=jdbc:postgresql://localhost:5432/bnauth` and
   `REDIS_HOST=localhost`. `ApplicationYamlTest` guards these defaults.
 - `application.yaml` has `security.oauth2` at the top level instead of under `spring:`, so Boot most likely ignores it.
-  The GitHub scopes and the Google `redirect-uri` (`${baseUrl}`) are also malformed. Check this before relying on those
-  settings.
+  The Google `redirect-uri` (`${baseUrl}`) is also malformed. Check this before relying on those settings.
 - Schema is managed by Hibernate `ddl-auto: update`; there are no migrations.
 - `DataInitializer` seeds `john` and `admin` (password `pass123`, enabled) only when the user table is empty.
 - `EmailService` does not send mail: it logs the verification link, reset link and OTP at INFO. Read the app log to get
@@ -64,7 +63,7 @@ is only logged, so the request proceeds unauthenticated and is rejected later by
   (`EmailVerificationService`); a failed login for a disabled account falls into the generic `catch (Exception)` branch of
   `login` and is reported as "Account not verified".
 
-**OAuth2 (Google/GitHub):** `CustomOAuth2UserService`, `OAuth2AuthenticationSuccessHandler`, the `OAuth2Provider` entity
+**OAuth2 (Google):** `CustomOAuth2UserService`, `OAuth2AuthenticationSuccessHandler`, the `OAuth2Provider` entity
 and the oauth2-client starter exist, but `SecurityConfig` does not call `oauth2Login(...)`, so the flow is not wired into
 the filter chain.
 
